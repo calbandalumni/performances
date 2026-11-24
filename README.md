@@ -5,11 +5,7 @@ https://calbandalumni.github.io/performances
 
 `index.html` is a single static page. Each time someone opens it, it fetches the
 published `Public` tab of the signup sheet (CSV with only the `Instrument` and
-`Games` columns) and computes:
-
-- RSVPs per game (in date order)
-- signups per instrument
-- an instrument x game table
+`Games` columns) and shows an instrument x game table of RSVP counts.
 
 No names or emails are in this repo or in the published CSV.
 

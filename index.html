@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Performance Signups</title>
+<title>SHB Alumni RSVPs</title>
 <meta name="description" content="Live RSVP totals by game and instrument for Cal Band Alumni basketball performances.">
 <style>
   :root {
@@ -64,37 +64,18 @@
   .sub { margin: 0; color: var(--ink-2); }
   .updated { margin-top: 6px; color: var(--muted); font-size: 13px; }
 
-  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
-  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
-  .tile .label { color: var(--ink-2); font-size: 13px; }
-  .tile .value { font-size: 32px; font-weight: 600; line-height: 1.15; }
-  .tile .note { color: var(--muted); font-size: 12px; }
-
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 18px 14px; min-width: 0; }
   .card h2 { margin: 0 0 2px; font-size: 17px; }
   .card .desc { margin: 0 0 14px; color: var(--ink-2); font-size: 13px; }
-
-  /* horizontal bar list */
-  .bars { display: grid; grid-template-columns: minmax(0, max-content) 1fr; column-gap: 12px; row-gap: 6px; align-items: center; }
-  .bars .name { font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 210px; }
-  .bars .name small { display: block; color: var(--muted); font-size: 12px; }
-  .track { position: relative; height: 22px; display: flex; align-items: center; border-left: 1px solid var(--axis); }
-  .bar { height: 14px; background: var(--bar); border-radius: 0 4px 4px 0; min-width: 2px; transition: background .12s; }
-  .row:hover .bar, .track:hover .bar { background: var(--bar-hover); }
-  .track .area { display: flex; align-items: center; width: calc(100% - 34px); }
-  .track .val { margin-left: 6px; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-  .row { display: contents; }
-  .row > * { cursor: default; }
 
   /* heatmap */
   .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   table.heat { border-collapse: separate; border-spacing: 2px; font-variant-numeric: tabular-nums; }
   .heat th, .heat td { font-size: 12px; text-align: center; }
-  .heat thead th { vertical-align: bottom; padding: 0 2px 6px; font-weight: 500; color: var(--ink-2); min-width: 56px; line-height: 1.25; }
+  .heat thead th { vertical-align: bottom; padding: 0 2px 6px; font-weight: 500; color: var(--ink-2); min-width: 50px; line-height: 1.25; }
   .heat thead th .team { display: block; color: var(--ink); font-weight: 600; }
   .heat tbody th { text-align: left; font-weight: 500; padding-right: 10px; white-space: nowrap; color: var(--ink); position: sticky; left: 0; background: var(--surface); }
-  .heat td { width: 56px; height: 30px; border-radius: 4px; color: var(--ink); }
+  .heat td { width: 50px; height: 30px; border-radius: 4px; color: var(--ink); }
   .heat td.zero { color: var(--muted); }
   .heat td.dark { color: #ffffff; }
   .heat td:hover { outline: 2px solid var(--ink); outline-offset: -1px; }
@@ -114,20 +95,12 @@
   .status { padding: 24px; text-align: center; color: var(--ink-2); }
   footer { margin-top: 28px; color: var(--muted); font-size: 12px; }
 
-  @media (max-width: 760px) {
-    .grid2 { grid-template-columns: 1fr; }
-    .tiles { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-    .tile { padding: 10px 12px; }
-    .tile .value { font-size: 24px; }
-    .bars .name { max-width: 150px; }
-  }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>Basketball Band Signups</h1>
-    <p class="sub">Cal Band Alumni RSVPs for upcoming men's (MBB) and women's (WBB) basketball games.</p>
+    <h1>2025-2026 Winter Break Basketball SHB Alumni RSVPs</h1>
     <div class="updated" id="updated">Loading latest responses…</div>
   </header>
 
@@ -228,20 +201,6 @@ function bindTip(el, html) {
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
-function barList(items, max, nameHtml, tipHtml) {
-  const wrap = document.createElement("div"); wrap.className = "bars";
-  for (const it of items) {
-    const row = document.createElement("div"); row.className = "row";
-    const name = document.createElement("div"); name.className = "name"; name.innerHTML = nameHtml(it);
-    const track = document.createElement("div"); track.className = "track";
-    const pct = max ? (it.n / max) * 100 : 0;
-    track.innerHTML = `<div class="area"><div class="bar" style="width:${pct}%"></div><span class="val">${it.n}</span></div>`;
-    bindTip(track, tipHtml(it)); bindTip(name, tipHtml(it));
-    row.append(name, track); wrap.append(row);
-  }
-  return wrap;
-}
-
 function render(rows) {
   const header = rows[0].map(h => h.trim().toLowerCase());
   const iCol = header.indexOf("instrument"), gCol = header.findIndex(h => h.startsWith("game"));
@@ -268,32 +227,6 @@ function render(rows) {
   const totalRsvps = [...gameCount.values()].reduce((a, b) => a + b, 0);
 
   const app = document.getElementById("app"); app.innerHTML = "";
-
-  // tiles
-  const tiles = document.createElement("div"); tiles.className = "tiles";
-  tiles.innerHTML = `
-    <div class="tile"><div class="label">People signed up</div><div class="value">${responses.length}</div><div class="note">form responses</div></div>
-    <div class="tile"><div class="label">Game RSVPs</div><div class="value">${totalRsvps}</div><div class="note">across all games</div></div>
-    <div class="tile"><div class="label">Games</div><div class="value">${gameList.length}</div><div class="note">with at least one RSVP</div></div>`;
-  app.append(tiles);
-
-  // bar cards
-  const grid = document.createElement("div"); grid.className = "grid2";
-  const gamesCard = document.createElement("section"); gamesCard.className = "card";
-  gamesCard.innerHTML = `<h2>RSVPs by game</h2><p class="desc">Number of people signed up for each game, in date order.</p>`;
-  const gItems = gameList.map(g => ({ ...g, n: gameCount.get(g.key) }));
-  const gMax = Math.max(...gItems.map(g => g.n), 1);
-  gamesCard.append(barList(gItems, gMax,
-    g => `${esc(g.league ? g.league + " vs. " + g.team : g.team)}<small>${esc([g.day, g.date].filter(Boolean).join(" "))}${g.call ? " · call " + esc(g.call) : ""}</small>`,
-    g => `<div>${esc(g.key)}</div><b>${plural(g.n, "RSVP")}</b>`));
-
-  const instCard = document.createElement("section"); instCard.className = "card";
-  instCard.innerHTML = `<h2>Signups by instrument</h2><p class="desc">Number of people signed up on each instrument, for any game.</p>`;
-  const iMax = Math.max(...instList.map(i => i.n), 1);
-  instCard.append(barList(instList, iMax,
-    i => esc(i.name),
-    i => `<div>${esc(i.name)}</div><b>${plural(i.n, "person")}</b>`.replace("persons", "people")));
-  grid.append(gamesCard, instCard); app.append(grid);
 
   // heatmap
   const heatCard = document.createElement("section"); heatCard.className = "card";
