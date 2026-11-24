@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Performance Signups</title>
+<meta name="description" content="Live RSVP totals by game and instrument for Cal Band Alumni basketball performances.">
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7;
+    --surface: #fcfcfb;
+    --ink: #0b0b0b;
+    --ink-2: #52514e;
+    --muted: #898781;
+    --grid: #e1e0d9;
+    --axis: #c3c2b7;
+    --border: rgba(11,11,11,0.10);
+    --bar: #2a78d6;
+    --bar-hover: #1c5cab;
+    --accent: #003262;
+    --gold: #fdb515;
+    /* sequential blue ramp, 100 -> 700 */
+    --s1: #cde2fb; --s2: #9ec5f4; --s3: #6da7ec; --s4: #3987e5;
+    --s5: #256abf; --s6: #184f95; --s7: #0d366b;
+    /* text on each ramp step */
+    --t1: #0b0b0b; --t2: #0b0b0b; --t3: #0b0b0b; --t4: #ffffff;
+    --t5: #ffffff; --t6: #ffffff; --t7: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7;
+      --muted: #898781; --grid: #2c2c2a; --axis: #383835;
+      --border: rgba(255,255,255,0.10); --bar: #3987e5; --bar-hover: #6da7ec;
+      --accent: #f0efec;
+      --s1: #0d366b; --s2: #104281; --s3: #184f95; --s4: #1c5cab;
+      --s5: #256abf; --s6: #3987e5; --s7: #6da7ec;
+      --t1: #f0efec; --t2: #f0efec; --t3: #f0efec; --t4: #f0efec;
+      --t5: #ffffff; --t6: #0b0b0b; --t7: #0b0b0b;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7;
+    --muted: #898781; --grid: #2c2c2a; --axis: #383835;
+    --border: rgba(255,255,255,0.10); --bar: #3987e5; --bar-hover: #6da7ec;
+    --accent: #f0efec;
+    --s1: #0d366b; --s2: #104281; --s3: #184f95; --s4: #1c5cab;
+    --s5: #256abf; --s6: #3987e5; --s7: #6da7ec;
+    --t1: #f0efec; --t2: #f0efec; --t3: #f0efec; --t4: #f0efec;
+    --t5: #ffffff; --t6: #0b0b0b; --t7: #0b0b0b;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--ink);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 16px 48px; }
+  header { border-top: 4px solid var(--gold); padding-top: 20px; margin-bottom: 24px; }
+  h1 { margin: 0 0 4px; font-size: 26px; line-height: 1.2; color: var(--accent); }
+  .sub { margin: 0; color: var(--ink-2); }
+  .updated { margin-top: 6px; color: var(--muted); font-size: 13px; }
+
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .tile .label { color: var(--ink-2); font-size: 13px; }
+  .tile .value { font-size: 32px; font-weight: 600; line-height: 1.15; }
+  .tile .note { color: var(--muted); font-size: 12px; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 18px 14px; min-width: 0; }
+  .card h2 { margin: 0 0 2px; font-size: 17px; }
+  .card .desc { margin: 0 0 14px; color: var(--ink-2); font-size: 13px; }
+
+  /* horizontal bar list */
+  .bars { display: grid; grid-template-columns: minmax(0, max-content) 1fr; column-gap: 12px; row-gap: 6px; align-items: center; }
+  .bars .name { font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 210px; }
+  .bars .name small { display: block; color: var(--muted); font-size: 12px; }
+  .track { position: relative; height: 22px; display: flex; align-items: center; border-left: 1px solid var(--axis); }
+  .bar { height: 14px; background: var(--bar); border-radius: 0 4px 4px 0; min-width: 2px; transition: background .12s; }
+  .row:hover .bar, .track:hover .bar { background: var(--bar-hover); }
+  .track .area { display: flex; align-items: center; width: calc(100% - 34px); }
+  .track .val { margin-left: 6px; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .row { display: contents; }
+  .row > * { cursor: default; }
+
+  /* heatmap */
+  .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table.heat { border-collapse: separate; border-spacing: 2px; font-variant-numeric: tabular-nums; }
+  .heat th, .heat td { font-size: 12px; text-align: center; }
+  .heat thead th { vertical-align: bottom; padding: 0 2px 6px; font-weight: 500; color: var(--ink-2); min-width: 56px; line-height: 1.25; }
+  .heat thead th .team { display: block; color: var(--ink); font-weight: 600; }
+  .heat tbody th { text-align: left; font-weight: 500; padding-right: 10px; white-space: nowrap; color: var(--ink); position: sticky; left: 0; background: var(--surface); }
+  .heat td { width: 56px; height: 30px; border-radius: 4px; color: var(--ink); }
+  .heat td.zero { color: var(--muted); }
+  .heat td.dark { color: #ffffff; }
+  .heat td:hover { outline: 2px solid var(--ink); outline-offset: -1px; }
+  .heat tr.total th, .heat tr.total td { border-top: 1px solid var(--axis); font-weight: 600; color: var(--ink); background: transparent; }
+  .heat .tot { font-weight: 600; color: var(--ink-2); }
+  .legend { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .legend .ramp { display: flex; gap: 2px; }
+  .legend .ramp span { width: 18px; height: 10px; border-radius: 2px; }
+
+  #tip {
+    position: fixed; pointer-events: none; z-index: 10; opacity: 0;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--border);
+    box-shadow: 0 4px 16px rgba(0,0,0,.12); border-radius: 8px; padding: 8px 10px;
+    font-size: 13px; max-width: 280px; transition: opacity .08s;
+  }
+  #tip b { font-variant-numeric: tabular-nums; }
+  .status { padding: 24px; text-align: center; color: var(--ink-2); }
+  footer { margin-top: 28px; color: var(--muted); font-size: 12px; }
+
+  @media (max-width: 760px) {
+    .grid2 { grid-template-columns: 1fr; }
+    .tiles { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .tile { padding: 10px 12px; }
+    .tile .value { font-size: 24px; }
+    .bars .name { max-width: 150px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Basketball Band Signups</h1>
+    <p class="sub">Cal Band Alumni RSVPs for upcoming men's (MBB) and women's (WBB) basketball games.</p>
+    <div class="updated" id="updated">Loading latest responses…</div>
+  </header>
+
+  <main id="app"><div class="status">Loading…</div></main>
+
+  <footer>Counts update from the signup form within a few minutes of each response. Instrument names are grouped by section (e.g., "Trumpet 1" and "Trumpet 2" count as Trumpet).</footer>
+</div>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT0LM_rZOgucxqxonsJtWNuIaHS-KB-TStMNWzmUoYgG65ACRUHIJxuhvhiyac0QO5mA0jWOx_9NqXe/pub?gid=555583877&single=true&output=csv";
+
+// Nicknames -> section name (matched after lowercasing and removing part numbers)
+const ALIASES = {
+  "bone": "Trombone",
+  "net": "Clarinet",
+  "mello": "Mellophone",
+  "picc": "Piccolo",
+  "phonez": "Alto Sax",
+  "phone": "Alto Sax",
+  "sax": "Alto Sax",
+  "alto": "Alto Sax",
+  "tenor": "Tenor Sax",
+  "bari": "Baritone Sax",
+  "tpt": "Trumpet",
+  "trp": "Trumpet",
+  "tbn": "Trombone",
+  "glockenspiel": "Glock",
+  "cymbal": "Cymbals",
+  "tuba": "Bass",
+  "sousaphone": "Bass",
+};
+
+function parseCSV(text) {
+  const rows = []; let row = [], field = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else q = false; }
+      else field += c;
+    } else if (c === '"') q = true;
+    else if (c === ",") { row.push(field); field = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(field); rows.push(row); row = []; field = "";
+    } else field += c;
+  }
+  if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+
+function titleCase(s) { return s.replace(/\b([a-z])/g, m => m.toUpperCase()); }
+
+function normInstrument(raw) {
+  let s = (raw || "").trim().toLowerCase().replace(/\s+/g, " ");
+  if (!s) return null;
+  s = s.replace(/\s+\d.*$/, "");           // "trumpet 1 or bass (...)" -> "trumpet"
+  s = s.replace(/\s*[(\/].*$/, "").trim();  // drop parentheticals / "x/y"
+  if (ALIASES[s]) return ALIASES[s];
+  return titleCase(s);
+}
+
+function splitGames(cell) {
+  return (cell || "").split(/,\s*(?=(?:MBB|WBB)\b)/i).map(s => s.trim()).filter(Boolean);
+}
+
+function parseGame(label) {
+  const m = label.match(/^((?:MBB|WBB))\s+vs\.?\s+(.+?):\s*([A-Za-z]+)\s+(\d{1,2})\/(\d{1,2})\.?\s*(?:Call time\s*([\d:]+\s*[ap]m))?/i);
+  if (!m) return { key: label, league: "", team: label, day: "", date: "", call: "", sort: 99999 };
+  const [, league, team, day, mo, d, call] = m;
+  const month = +mo, dd = +d;
+  // Season runs fall -> spring: months July-Dec come before Jan-June
+  const sort = (month >= 7 ? month : month + 12) * 100 + dd;
+  return { key: label, league: league.toUpperCase(), team: team.trim(), day: day.slice(0, 3), date: `${month}/${dd}`, call: call || "", sort };
+}
+
+function shade(v, max) {
+  if (!v) return null;
+  const steps = 7, t = max <= 1 ? 1 : (v - 1) / (max - 1);
+  const i = Math.min(steps, 1 + Math.round(t * (steps - 1)));
+  return i;
+}
+
+const tip = document.getElementById("tip");
+function showTip(e, html) {
+  tip.innerHTML = html; tip.style.opacity = 1;
+  const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = e.clientX + pad, y = e.clientY + pad;
+  if (x + w > innerWidth - 8) x = e.clientX - w - pad;
+  if (y + h > innerHeight - 8) y = e.clientY - h - pad;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+function hideTip() { tip.style.opacity = 0; }
+function bindTip(el, html) {
+  el.addEventListener("mousemove", e => showTip(e, html));
+  el.addEventListener("mouseleave", hideTip);
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+function barList(items, max, nameHtml, tipHtml) {
+  const wrap = document.createElement("div"); wrap.className = "bars";
+  for (const it of items) {
+    const row = document.createElement("div"); row.className = "row";
+    const name = document.createElement("div"); name.className = "name"; name.innerHTML = nameHtml(it);
+    const track = document.createElement("div"); track.className = "track";
+    const pct = max ? (it.n / max) * 100 : 0;
+    track.innerHTML = `<div class="area"><div class="bar" style="width:${pct}%"></div><span class="val">${it.n}</span></div>`;
+    bindTip(track, tipHtml(it)); bindTip(name, tipHtml(it));
+    row.append(name, track); wrap.append(row);
+  }
+  return wrap;
+}
+
+function render(rows) {
+  const header = rows[0].map(h => h.trim().toLowerCase());
+  const iCol = header.indexOf("instrument"), gCol = header.findIndex(h => h.startsWith("game"));
+  const responses = rows.slice(1)
+    .map(r => ({ inst: normInstrument(r[iCol]), games: splitGames(r[gCol]) }))
+    .filter(r => r.inst || r.games.length);
+
+  const games = new Map();    // key -> parsed game
+  const instCount = new Map();
+  const cell = new Map();     // inst|game -> n
+  const gameCount = new Map();
+  for (const r of responses) {
+    const inst = r.inst || "Not given";
+    instCount.set(inst, (instCount.get(inst) || 0) + 1);
+    for (const g of r.games) {
+      if (!games.has(g)) games.set(g, parseGame(g));
+      gameCount.set(g, (gameCount.get(g) || 0) + 1);
+      const k = inst + "|" + g; cell.set(k, (cell.get(k) || 0) + 1);
+    }
+  }
+  const gameList = [...games.values()].sort((a, b) => a.sort - b.sort);
+  const instList = [...instCount.entries()].map(([name, n]) => ({ name, n }))
+    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+  const totalRsvps = [...gameCount.values()].reduce((a, b) => a + b, 0);
+
+  const app = document.getElementById("app"); app.innerHTML = "";
+
+  // tiles
+  const tiles = document.createElement("div"); tiles.className = "tiles";
+  tiles.innerHTML = `
+    <div class="tile"><div class="label">People signed up</div><div class="value">${responses.length}</div><div class="note">form responses</div></div>
+    <div class="tile"><div class="label">Game RSVPs</div><div class="value">${totalRsvps}</div><div class="note">across all games</div></div>
+    <div class="tile"><div class="label">Games</div><div class="value">${gameList.length}</div><div class="note">with at least one RSVP</div></div>`;
+  app.append(tiles);
+
+  // bar cards
+  const grid = document.createElement("div"); grid.className = "grid2";
+  const gamesCard = document.createElement("section"); gamesCard.className = "card";
+  gamesCard.innerHTML = `<h2>RSVPs by game</h2><p class="desc">Number of people signed up for each game, in date order.</p>`;
+  const gItems = gameList.map(g => ({ ...g, n: gameCount.get(g.key) }));
+  const gMax = Math.max(...gItems.map(g => g.n), 1);
+  gamesCard.append(barList(gItems, gMax,
+    g => `${esc(g.league ? g.league + " vs. " + g.team : g.team)}<small>${esc([g.day, g.date].filter(Boolean).join(" "))}${g.call ? " · call " + esc(g.call) : ""}</small>`,
+    g => `<div>${esc(g.key)}</div><b>${plural(g.n, "RSVP")}</b>`));
+
+  const instCard = document.createElement("section"); instCard.className = "card";
+  instCard.innerHTML = `<h2>Signups by instrument</h2><p class="desc">Number of people signed up on each instrument, for any game.</p>`;
+  const iMax = Math.max(...instList.map(i => i.n), 1);
+  instCard.append(barList(instList, iMax,
+    i => esc(i.name),
+    i => `<div>${esc(i.name)}</div><b>${plural(i.n, "person")}</b>`.replace("persons", "people")));
+  grid.append(gamesCard, instCard); app.append(grid);
+
+  // heatmap
+  const heatCard = document.createElement("section"); heatCard.className = "card";
+  heatCard.innerHTML = `<h2>Instrumentation by game</h2><p class="desc">How many of each instrument are coming to each game. Blank means no one yet.</p>`;
+  let max = 0; for (const v of cell.values()) max = Math.max(max, v);
+  const tbl = document.createElement("table"); tbl.className = "heat";
+  let thead = `<thead><tr><th></th>`;
+  for (const g of gameList) thead += `<th scope="col" title="${esc(g.key)}">${esc(g.league)}<span class="team">${esc(g.team)}</span>${esc(g.date)}</th>`;
+  thead += `<th scope="col">Total</th></tr></thead>`;
+  tbl.innerHTML = thead;
+  const tb = document.createElement("tbody");
+  for (const i of instList) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<th scope="row">${esc(i.name)}</th>`;
+    let rowTot = 0;
+    for (const g of gameList) {
+      const v = cell.get(i.name + "|" + g.key) || 0; rowTot += v;
+      const td = document.createElement("td");
+      const s = shade(v, max);
+      if (s) { td.style.background = `var(--s${s})`; td.style.color = `var(--t${s})`; td.textContent = v; }
+      else { td.classList.add("zero"); }
+      bindTip(td, `<div>${esc(i.name)} · ${esc(g.league ? g.league + " vs. " + g.team : g.team)} ${esc(g.date)}</div><b>${v ? plural(v, "player") : "No one yet"}</b>`);
+      tr.append(td);
+    }
+    const tot = document.createElement("td"); tot.className = "tot"; tot.textContent = rowTot; tr.append(tot);
+    tb.append(tr);
+  }
+  const totRow = document.createElement("tr"); totRow.className = "total";
+  totRow.innerHTML = `<th scope="row">All instruments</th>` + gameList.map(g => `<td>${gameCount.get(g.key)}</td>`).join("") + `<td>${totalRsvps}</td>`;
+  tb.append(totRow); tbl.append(tb);
+  const sc = document.createElement("div"); sc.className = "scroll"; sc.append(tbl);
+  heatCard.append(sc);
+  const leg = document.createElement("div"); leg.className = "legend";
+  leg.innerHTML = `Fewer <span class="ramp">${[1,2,3,4,5,6,7].map(n => `<span style="background:var(--s${n})"></span>`).join("")}</span> More`;
+  heatCard.append(leg);
+  app.append(heatCard);
+
+  document.getElementById("updated").textContent =
+    "Latest responses as of " + new Date().toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+}
+
+fetch(CSV_URL, { cache: "no-store" })
+  .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+  .then(t => render(parseCSV(t)))
+  .catch(err => {
+    document.getElementById("app").innerHTML = `<div class="status">Couldn't load signups right now. Please try again in a few minutes.</div>`;
+    document.getElementById("updated").textContent = "";
+    console.error(err);
+  });
+</script>
+</body>
+</html>
