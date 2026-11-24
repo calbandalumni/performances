@@ -65,7 +65,7 @@
   .updated { margin-top: 6px; color: var(--muted); font-size: 13px; }
 
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 18px 14px; min-width: 0; }
-  .card h2 { margin: 0 0 2px; font-size: 17px; }
+  .card h2 { margin: 0 0 14px; font-size: 17px; }
   .card .desc { margin: 0 0 14px; color: var(--ink-2); font-size: 13px; }
 
   /* heatmap */
@@ -230,7 +230,7 @@ function render(rows) {
 
   // heatmap
   const heatCard = document.createElement("section"); heatCard.className = "card";
-  heatCard.innerHTML = `<h2>Instrumentation by game</h2><p class="desc">How many of each instrument are coming to each game. Blank means no one yet.</p>`;
+  heatCard.innerHTML = `<h2>Instrumentation by game</h2>`;
   let max = 0; for (const v of cell.values()) max = Math.max(max, v);
   const tbl = document.createElement("table"); tbl.className = "heat";
   let thead = `<thead><tr><th></th>`;
