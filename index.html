@@ -111,7 +111,10 @@
 <div id="tip" role="tooltip"></div>
 
 <script>
-const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT0LM_rZOgucxqxonsJtWNuIaHS-KB-TStMNWzmUoYgG65ACRUHIJxuhvhiyac0QO5mA0jWOx_9NqXe/pub?gid=555583877&single=true&output=csv";
+const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSY09IUYscXn0bEr_5Mwbb1FnuohgYhRz3Pyt9ndAT6EZWke_Hv4HajnBohu8jz75WOD5uNncXb2Hpw/pub?gid=1605387966&single=true&output=csv";
+
+// Sheet formula errors (e.g. FILTER returns #N/A when there are no responses yet)
+const isSheetError = v => /^#(N\/A|REF!|VALUE!|ERROR!|DIV\/0!|NAME\?|NUM!|NULL!|CALC!|SPILL!)/i.test((v || "").trim());
 
 // Nicknames -> section name (matched after lowercasing and removing part numbers)
 const ALIASES = {
@@ -204,9 +207,16 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 function render(rows) {
   const header = rows[0].map(h => h.trim().toLowerCase());
   const iCol = header.indexOf("instrument"), gCol = header.findIndex(h => h.startsWith("game"));
+  const clean = v => isSheetError(v) ? "" : v;
   const responses = rows.slice(1)
-    .map(r => ({ inst: normInstrument(r[iCol]), games: splitGames(r[gCol]) }))
-    .filter(r => r.inst || r.games.length);
+    .map(r => ({ inst: normInstrument(clean(r[iCol])), games: splitGames(clean(r[gCol])) }))
+    .filter(r => r.games.length);
+
+  if (!responses.length) {
+    document.getElementById("app").innerHTML = `<section class="card"><h2>Instrumentation by game</h2><div class="status">No RSVPs yet. Check back soon!</div></section>`;
+    stampUpdated();
+    return;
+  }
 
   const games = new Map();    // key -> parsed game
   const instCount = new Map();
@@ -264,6 +274,10 @@ function render(rows) {
   heatCard.append(leg);
   app.append(heatCard);
 
+  stampUpdated();
+}
+
+function stampUpdated() {
   document.getElementById("updated").textContent =
     "Latest responses as of " + new Date().toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 }
