@@ -80,7 +80,6 @@
   .heat td.dark { color: #ffffff; }
   .heat td:hover { outline: 2px solid var(--ink); outline-offset: -1px; }
   .heat tr.total th, .heat tr.total td { border-top: 1px solid var(--axis); font-weight: 600; color: var(--ink); background: transparent; }
-  .heat .tot { font-weight: 600; color: var(--ink-2); }
   .legend { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--muted); }
   .legend .ramp { display: flex; gap: 2px; }
   .legend .ramp span { width: 18px; height: 10px; border-radius: 2px; }
@@ -262,7 +261,6 @@ function render(rows) {
   const gameList = [...games.values()].sort((a, b) => a.sort - b.sort);
   const instList = [...instCount.entries()].map(([name, n]) => ({ name, n }))
     .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
-  const totalRsvps = [...gameCount.values()].reduce((a, b) => a + b, 0);
 
   const app = document.getElementById("app"); app.innerHTML = "";
 
@@ -273,15 +271,14 @@ function render(rows) {
   const tbl = document.createElement("table"); tbl.className = "heat";
   let thead = `<thead><tr><th></th>`;
   for (const g of gameList) thead += `<th scope="col" title="${esc(g.key)}">${esc(g.league)}<span class="team">${esc(g.team)}</span>${esc(g.date)}</th>`;
-  thead += `<th scope="col">Total</th></tr></thead>`;
+  thead += `</tr></thead>`;
   tbl.innerHTML = thead;
   const tb = document.createElement("tbody");
   for (const i of instList) {
     const tr = document.createElement("tr");
     tr.innerHTML = `<th scope="row">${esc(i.name)}</th>`;
-    let rowTot = 0;
     for (const g of gameList) {
-      const v = cell.get(i.name + "|" + g.key) || 0; rowTot += v;
+      const v = cell.get(i.name + "|" + g.key) || 0;
       const td = document.createElement("td");
       const s = shade(v, max);
       if (s) { td.style.background = `var(--s${s})`; td.style.color = `var(--t${s})`; td.textContent = v; }
@@ -289,11 +286,10 @@ function render(rows) {
       bindTip(td, `<div>${esc(i.name)} · ${esc(g.league ? g.league + " vs. " + g.team : g.team)} ${esc(g.date)}</div><b>${v ? plural(v, "player") : "No one yet"}</b>`);
       tr.append(td);
     }
-    const tot = document.createElement("td"); tot.className = "tot"; tot.textContent = rowTot; tr.append(tot);
     tb.append(tr);
   }
   const totRow = document.createElement("tr"); totRow.className = "total";
-  totRow.innerHTML = `<th scope="row">All instruments</th>` + gameList.map(g => `<td>${gameCount.get(g.key)}</td>`).join("") + `<td>${totalRsvps}</td>`;
+  totRow.innerHTML = `<th scope="row">All instruments</th>` + gameList.map(g => `<td>${gameCount.get(g.key)}</td>`).join("");
   tb.append(totRow); tbl.append(tb);
   const sc = document.createElement("div"); sc.className = "scroll"; sc.append(tbl);
   heatCard.append(sc);
