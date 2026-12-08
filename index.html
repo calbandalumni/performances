@@ -166,17 +166,45 @@ function normInstrument(raw) {
   return titleCase(s);
 }
 
+// 2026-27 format: "Tuesday, Dec. 22, WBB vs. Southern Utah, 11:15 AM" (several joined by ", ")
+const NEW_GAME = String.raw`((?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day),\s*([A-Za-z]{3,9})\.?\s+(\d{1,2}),\s*(.+?),\s*(\d{1,2}:\d{2}\s*[AP]M)`;
+const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+
 function splitGames(cell) {
-  return (cell || "").split(/,\s*(?=(?:MBB|WBB)\b)/i).map(s => s.trim()).filter(Boolean);
+  const s = (cell || "").trim();
+  if (!s) return [];
+  const found = [...s.matchAll(new RegExp(NEW_GAME, "gi"))].map(m => m[0].trim());
+  if (found.length) return found;
+  // older format: "MBB vs. Duke: Wednesday 1/14. Call time 7:15pm @ BRH., WBB vs. ..."
+  return s.split(/,\s*(?=(?:MBB|WBB)\b)/i).map(x => x.trim()).filter(Boolean);
+}
+
+const seasonSort = (month, day) => (month >= 7 ? month : month + 12) * 100 + day;
+function minutesOfDay(t) {
+  const m = (t || "").match(/(\d{1,2}):(\d{2})\s*([AP])M/i);
+  if (!m) return 0;
+  return ((+m[1] % 12) + (m[3].toUpperCase() === "P" ? 12 : 0)) * 60 + +m[2];
 }
 
 function parseGame(label) {
+  const n = label.match(new RegExp("^" + NEW_GAME + "$", "i"));
+  if (n) {
+    const [, day, mon, d, event, time] = n;
+    const month = MONTHS[mon.slice(0, 3).toLowerCase()] || 0, dd = +d;
+    const lm = event.match(/^(MBB|WBB)\s+vs\.?\s+(.+)$/i);
+    return {
+      key: label,
+      league: lm ? lm[1].toUpperCase() : "",
+      team: lm ? lm[2].trim() : event.trim(),
+      day: day.slice(0, 3), date: `${month}/${dd}`, call: time, sort: seasonSort(month, dd) + minutesOfDay(time) / 1440,
+    };
+  }
   const m = label.match(/^((?:MBB|WBB))\s+vs\.?\s+(.+?):\s*([A-Za-z]+)\s+(\d{1,2})\/(\d{1,2})\.?\s*(?:Call time\s*([\d:]+\s*[ap]m))?/i);
   if (!m) return { key: label, league: "", team: label, day: "", date: "", call: "", sort: 99999 };
   const [, league, team, day, mo, d, call] = m;
   const month = +mo, dd = +d;
   // Season runs fall -> spring: months July-Dec come before Jan-June
-  const sort = (month >= 7 ? month : month + 12) * 100 + dd;
+  const sort = seasonSort(month, dd);
   return { key: label, league: league.toUpperCase(), team: team.trim(), day: day.slice(0, 3), date: `${month}/${dd}`, call: call || "", sort };
 }
 
