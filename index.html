@@ -112,6 +112,12 @@
 <script>
 const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSY09IUYscXn0bEr_5Mwbb1FnuohgYhRz3Pyt9ndAT6EZWke_Hv4HajnBohu8jz75WOD5uNncXb2Hpw/pub?gid=1605387966&single=true&output=csv";
 
+// Cancelled events: any RSVP'd game whose label contains one of these is hidden.
+const CANCELLED = [
+  "Dec. 21, 1st NorCal Credit Union 3 & Out",
+];
+const isCancelled = g => CANCELLED.some(c => g.toLowerCase().includes(c.toLowerCase()));
+
 // Sheet formula errors (e.g. FILTER returns #N/A when there are no responses yet)
 const isSheetError = v => /^#(N\/A|REF!|VALUE!|ERROR!|DIV\/0!|NAME\?|NUM!|NULL!|CALC!|SPILL!)/i.test((v || "").trim());
 
@@ -236,7 +242,7 @@ function render(rows) {
   const iCol = header.indexOf("instrument"), gCol = header.findIndex(h => h.startsWith("game"));
   const clean = v => isSheetError(v) ? "" : v;
   const responses = rows.slice(1)
-    .map(r => ({ inst: normInstrument(clean(r[iCol])), games: splitGames(clean(r[gCol])) }))
+    .map(r => ({ inst: normInstrument(clean(r[iCol])), games: splitGames(clean(r[gCol])).filter(g => !isCancelled(g)) }))
     .filter(r => r.games.length);
 
   if (!responses.length) {
